@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Admisión · Equinoccio</title>
+<meta name="description" content="Simulador de admisión universitaria (UCE, EPN) del Preuniversitario Equinoccio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ PANTALLA 1: INICIO ============ -->
+<section id="pant-inicio" class="pantalla">
+  <div class="portada">
+    <div class="portada-marca">
+      <div class="marca-logo">
+        <img src="assets/logo.jpg" alt="Logo del Preuniversitario Equinoccio" onerror="this.parentNode.classList.add('sin-img');this.remove()">
+        <span class="fallback"><span class="fb1">EQUINOCCIO</span><span class="fb2">Pre-universitario · Soluciones académicas</span></span>
+      </div>
+      <h1>Simulador de Admisión Universitaria</h1>
+      <p class="eslogan">«Juntos, aseguremos tu futuro»</p>
+      <div class="matty-saludo">
+        <div class="marca-matty">
+          <img src="assets/matty.jpg" alt="Matty, la mascota de Equinoccio" onerror="this.parentNode.classList.add('sin-img');this.remove()">
+          <span class="fallback">Matty</span>
+        </div>
+        <p class="burbuja">¡Hola! Soy <b>Matty</b>. Esta evaluación te muestra cómo llegas a las pruebas de la UCE, la EPN y otras universidades públicas. ¡Tú puedes!</p>
+      </div>
+    </div>
+
+    <form id="form-datos" class="tarjeta form" novalidate>
+      <h2>Datos del estudiante</h2>
+      <label>Nombres *<input id="f-nombres" autocomplete="given-name" required maxlength="60"></label>
+      <label>Apellidos *<input id="f-apellidos" autocomplete="family-name" required maxlength="60"></label>
+      <label>Cédula (o pasaporte) *<input id="f-cedula" autocomplete="off" autocapitalize="characters" required maxlength="15" placeholder="10 dígitos"></label>
+      <label>Colegio de procedencia *<input id="f-colegio" required maxlength="100"></label>
+      <div class="fila2">
+        <label>Universidad a la que aspiras
+          <select id="f-universidad">
+            <option value="">Selecciona (opcional)</option>
+            <option>Universidad Central del Ecuador (UCE)</option>
+            <option>Escuela Politécnica Nacional (EPN)</option>
+            <option>Otra</option>
+          </select>
+        </label>
+        <label>Carrera de interés<input id="f-carrera" maxlength="80" placeholder="Opcional"></label>
+      </div>
+      <p class="fecha-auto">Fecha de la evaluación: <b id="fecha-hoy">—</b></p>
+      <label class="check">
+        <input type="checkbox" id="f-consent" required>
+        <span>Autorizo el uso de mis datos personales (incluido mi número de cédula) y de mis resultados únicamente con fines académicos y de orientación por parte del Preuniversitario Equinoccio.</span>
+      </label>
+      <p class="error" id="form-error" role="alert"></p>
+      <button type="submit" class="btn btn-prim btn-grande" id="btn-continuar">Continuar</button>
+      <button type="button" class="btn btn-texto btn-ancho" id="btn-recuperar" hidden>¿Empezaste en otro dispositivo? Continúa con tu cédula y código</button>
+    </form>
+  </div>
+</section>
+
+<!-- ============ PANTALLA 2: INSTRUCCIONES ============ -->
+<section id="pant-instrucciones" class="pantalla">
+  <div class="contenedor">
+    <div class="tarjeta">
+      <h2>Antes de empezar, <span id="instr-nombre"></span></h2>
+      <div class="codigo-recuperacion" id="instr-codigo" hidden></div>
+      <p>La evaluación tiene <b>tres pruebas</b>. Empiezas con la <b>Prueba Emocional</b>, que <b>no tiene límite de tiempo</b>. Después vienen la <b>Psicotécnica</b> y la de <b>Conocimientos</b>, que en total duran <b id="instr-total">01:45:00</b>.</p>
+      <div class="tabla-envoltura"><table class="tabla" id="tabla-estructura"></table></div>
+      <h3>Reglas</h3>
+      <ul class="lista">
+        <li>La Prueba Psicotécnica y la de Conocimientos tienen cada una su propio cronómetro. Dentro de una prueba puedes moverte entre bloques y preguntas.</li>
+        <li>Cuando se acaba el tiempo, o si pulsas <b>Finalizar esta prueba</b>, esa prueba se cierra y <b>no se puede reabrir</b>.</li>
+        <li>El tiempo sobrante <b>no</b> pasa a la siguiente prueba.</li>
+        <li>Las preguntas sin responder cuentan como incorrectas. En la prueba emocional no hay respuestas correctas ni incorrectas: responde con sinceridad.</li>
+        <li class="regla-alerta"><b>No cambies de pestaña, de ventana ni de aplicación.</b> El sistema lo detecta, te mostrará una advertencia y lo registrará como <b>posible intento de trampa</b> en tu informe.</li>
+      </ul>
+      <h3>Si se va el internet</h3>
+      <p>No te preocupes: tus respuestas se guardan en este equipo cada vez que contestas. Puedes seguir respondiendo sin conexión. Si la página se cierra, vuelve a abrirla <b>en el mismo equipo y navegador</b> y pulsa <b>Continuar</b>. Ojo: el cronómetro sigue corriendo.</p>
+      <p id="instr-otro-disp" hidden><b>¿Se dañó tu equipo?</b> Abre la evaluación en otro dispositivo, pulsa <b>«¿Empezaste en otro dispositivo?»</b> y escribe tu cédula y tu código. Continuarás desde la última copia guardada en línea (se actualiza cada minuto).</p>
+      <button class="btn btn-prim btn-grande" id="btn-comenzar">Comenzar evaluación</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PANTALLA 3: EXAMEN ============ -->
+<section id="pant-examen" class="pantalla">
+  <header class="barra-examen">
+    <div class="be-izq">
+      <span class="be-prueba" id="ex-prueba">—</span>
+      <span class="be-alumno" id="ex-alumno"></span>
+    </div>
+    <div class="be-relojes">
+      <div class="reloj" id="reloj-prueba"><small>Esta prueba</small><b id="ex-tiempo">00:00:00</b></div>
+      <div class="reloj reloj-global"><small>Tiempo total</small><b id="ex-global">01:45:00</b></div>
+    </div>
+  </header>
+  <div class="estado-guardado" id="estado-guardado" aria-live="polite">✓ Avance guardado</div>
+
+  <div class="examen-cuerpo">
+    <nav class="bloques" id="ex-bloques" aria-label="Bloques de la prueba"></nav>
+    <div class="examen-grid">
+      <article class="tarjeta pregunta" id="ex-pregunta" aria-live="polite"></article>
+      <aside class="tarjeta panel-nav">
+        <h3 id="nav-titulo">Preguntas</h3>
+        <div class="nav-grid" id="ex-navgrid"></div>
+        <div class="leyenda">
+          <span><i class="c c-resp"></i>Respondida</span>
+          <span><i class="c c-marc"></i>Para revisar</span>
+          <span><i class="c c-pend"></i>Pendiente</span>
+        </div>
+        <p class="resumen-resp" id="ex-resumen"></p>
+        <button class="btn btn-sec btn-ancho" id="btn-finalizar-prueba">Finalizar esta prueba</button>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PANTALLA 4: TRANSICIÓN ============ -->
+<section id="pant-transicion" class="pantalla">
+  <div class="contenedor angosto">
+    <div class="tarjeta centro">
+      <div class="marca-matty grande">
+        <img src="assets/matty.jpg" alt="Matty" onerror="this.parentNode.classList.add('sin-img');this.remove()">
+        <span class="fallback">Matty</span>
+      </div>
+      <h2 id="tr-titulo">¡Prueba terminada!</h2>
+      <p class="burbuja" id="tr-mensaje"></p>
+      <p class="ok-guardado">✓ Tu avance quedó guardado.</p>
+      <div id="tr-siguiente"></div>
+      <button class="btn btn-prim btn-grande" id="btn-siguiente-prueba">Comenzar</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PANTALLA 5: RESULTADOS ============ -->
+<section id="pant-resultados" class="pantalla">
+  <div class="contenedor">
+    <div class="acciones-resultados no-imprimir">
+      <div>
+        <h2>¡Evaluación completada!</h2>
+        <p id="estado-envio" class="estado-envio"></p>
+      </div>
+      <div class="botones">
+        <button class="btn btn-prim" id="btn-pdf">Descargar PDF</button>
+        <button class="btn btn-sec" id="btn-imprimir">Imprimir</button>
+        <button class="btn btn-texto" id="btn-nueva">Nueva evaluación (otro estudiante)</button>
+      </div>
+    </div>
+    <div id="informe" class="informe"></div>
+  </div>
+</section>
+
+<!-- ============ MODAL ============ -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo" hidden>
+  <div class="modal-caja">
+    <h3 id="modal-titulo"></h3>
+    <div id="modal-texto"></div>
+    <div class="modal-botones">
+      <button class="btn btn-texto" id="modal-no">Cancelar</button>
+      <button class="btn btn-prim" id="modal-si">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="assertive"></div>
+
+<script src="vendor/html2pdf.bundle.min.js" defer></script>
+<script src="preguntas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
