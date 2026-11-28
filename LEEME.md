@@ -134,7 +134,22 @@ Cada pregunta académica tiene esta forma:
 - Tiempos: en `preguntas.js`, cada prueba tiene `minutos` (0 = sin límite) y cada bloque `minutosSugeridos` (solo orientativo).
 - `DIRECCION`, `ESLOGAN`: textos del pie y del encabezado del informe.
 
-## 7. Consejos para el día del simulacro
+## 7. Varios simuladores con el mismo Apps Script
+
+Un solo Apps Script y una sola Hoja de Google sirven para **todos** los simuladores que crees, aunque estén en repositorios distintos.
+
+- Cada simulador tiene su nombre en `app.js`: `SIMULADOR: "UCE-EPN Diciembre 2026"`. **Debe ser distinto en cada simulador.**
+- En la Hoja, las pestañas Sesiones, Avances y Resultados tienen una columna **Simulador** para filtrar.
+- El asunto del correo empieza con el nombre del simulador.
+- Un mismo estudiante puede rendir varios simuladores con la misma cédula: cada uno tiene su propio código y su propio avance, y no se mezclan.
+
+**Crear un simulador nuevo:**
+1. Crea en GitHub un repositorio vacío y público (por ejemplo `simulacro-epn-enero`) y da acceso a la app de Claude.
+2. Copia los archivos de este simulador y cambia en `app.js` el nombre `SIMULADOR`. En `preguntas.js` cambia las preguntas y los tiempos (`minutos` de cada prueba).
+3. No cambies `URL_APPS_SCRIPT`: usa la misma URL.
+4. Activa GitHub Pages (Settings > Pages > main > / (root)).
+
+## 8. Consejos para el día del simulacro
 
 - Abre la página un rato antes en cada equipo para que cargue completa. Después ya no necesita internet hasta el envío final.
 - Si varios estudiantes usan el mismo equipo por turnos, al terminar cada uno debe descargar su PDF. Luego se pulsa **Nueva evaluación (otro estudiante)**.

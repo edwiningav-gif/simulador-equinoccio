@@ -5,6 +5,11 @@
 
 /* ---------------------- CONFIGURACIÓN (edítala) ---------------------- */
 const CONFIG = {
+  // Nombre de ESTE simulador. Debe ser distinto en cada simulador que crees
+  // (por ejemplo "UCE-EPN Enero 2027"). Separa los resultados en la Hoja de Google
+  // y en los correos, y evita que se mezclen las evaluaciones de un mismo estudiante.
+  SIMULADOR: "UCE-EPN Diciembre 2026",
+
   // Pega aquí la URL de tu aplicación web de Google Apps Script (ver LEEME.md).
   URL_APPS_SCRIPT: "https://script.google.com/macros/s/AKfycbz7XOlCoFW-JJMXyjLWbNZtc6fJcChaCXNZKdwhMmXvHOdA7_84ykICai9KiQt1vY26Qw/exec",
 
@@ -24,9 +29,10 @@ const CONFIG = {
 
   const BANCO = window.BANCO;
   const PRUEBAS = BANCO.pruebas;
-  const LS_ESTADO = 'equinoccio_simulador_v1';
+  const ID_SIM = String(CONFIG.SIMULADOR || 'simulador').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+  const LS_ESTADO = 'equinoccio_simulador_v1_' + ID_SIM;
   const LS_COLA = 'equinoccio_cola_envios_v1';
-  const LS_HIST = 'equinoccio_historial_v1';
+  const LS_HIST = 'equinoccio_historial_v1_' + ID_SIM;
   const LS_DISP = 'equinoccio_dispositivo_v1';
   const LS_OFFSET = 'equinoccio_offset_hora_v1';
   const INTERVALO_SYNC = 60000;      // copia en línea como máximo cada 60 s
@@ -175,7 +181,7 @@ const CONFIG = {
     // ¿Ya hay una evaluación en curso con esta cédula?
     if (urlOk() && navigator.onLine) {
       const btn = $('btn-continuar'); btn.disabled = true; btn.textContent = 'Verificando…';
-      const r = await consultar({ accion: 'existe', cedula: est.cedula });
+      const r = await consultar({ accion: 'existe', simulador: CONFIG.SIMULADOR, cedula: est.cedula });
       btn.disabled = false; btn.textContent = 'Continuar';
       if (r && r.ok && r.existe && r.enCurso) {
         const ir = await modal({
@@ -453,7 +459,7 @@ const CONFIG = {
     const e = S.estudiante, ps = S.pruebas.map(x => x);
     const sub = R.subtotales;
     const datos = [
-      ['Estudiante', `${e.apellidos} ${e.nombres}`], ['Cédula', e.cedula || '—'], ['Colegio de procedencia', e.colegio],
+      ['Simulador', CONFIG.SIMULADOR], ['Estudiante', `${e.apellidos} ${e.nombres}`], ['Cédula', e.cedula || '—'], ['Colegio de procedencia', e.colegio],
       ['Universidad a la que aspira', e.universidad || '—'], ['Carrera de interés', e.carrera || '—'],
       ['Fecha', S.fechaTexto], ['Horario', `${fHora.format(new Date(ps[0].inicioMs || S.inicioMs))} – ${fHora.format(new Date(S.finMs))}`],
       ['Código de evaluación', S.sesionId], ['Salidas de la evaluación (cambios de pestaña)', String(S.salidasPestana)]
@@ -524,7 +530,7 @@ const CONFIG = {
   /* ---------------------- Envío (Google Apps Script) ---------------------- */
   const urlOk = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(CONFIG.URL_APPS_SCRIPT);
   const cola = () => leer(LS_COLA) || [];
-  function base() { return { sesionId: S.sesionId, dispositivo: DISPOSITIVO, estudiante: S.estudiante, fecha: S.fechaTexto, enviadoEn: new Date().toISOString() }; }
+  function base() { return { simulador: CONFIG.SIMULADOR, sesionId: S.sesionId, dispositivo: DISPOSITIVO, estudiante: S.estudiante, fecha: S.fechaTexto, enviadoEn: new Date().toISOString() }; }
   function payloadParcial(pi) {
     const p = PRUEBAS[pi], resp = {}; let tot = 0, res = 0;
     p.bloques.forEach(b => b.preguntas.forEach(q => { tot++; if (respondida(q.id)) { res++; resp[q.id] = S.respuestas[q.id]; } }));
@@ -583,7 +589,7 @@ const CONFIG = {
   }
   function datosEstado() {
     return JSON.stringify({
-      tipo: 'estado', cedula: S.estudiante.cedula, codigo: S.codigo, dispositivo: DISPOSITIVO, sesionId: S.sesionId,
+      tipo: 'estado', simulador: CONFIG.SIMULADOR, cedula: S.estudiante.cedula, codigo: S.codigo, dispositivo: DISPOSITIVO, sesionId: S.sesionId,
       fase: S.fase, nombre: S.estudiante.apellidos + ' ' + S.estudiante.nombres, colegio: S.estudiante.colegio, estado: S
     });
   }
@@ -603,7 +609,7 @@ const CONFIG = {
   // ¿Siguen siendo este equipo el que tiene la evaluación?
   async function verificarDispositivo() {
     if (!S || !S.codigo || S.fase === 'finalizada' || !urlOk()) return;
-    const r = await consultar({ accion: 'verificar', cedula: S.estudiante.cedula, sesion: S.sesionId, dispositivo: DISPOSITIVO });
+    const r = await consultar({ accion: 'verificar', simulador: CONFIG.SIMULADOR, cedula: S.estudiante.cedula, sesion: S.sesionId, dispositivo: DISPOSITIVO });
     if (r && r.ok && r.vigente === false) trasladada();
   }
   async function trasladada() {
@@ -632,7 +638,7 @@ const CONFIG = {
     if (cedula.length < 5 || cedula.length > 15) return abrirRecuperar(cedula, 'Escribe tu número de cédula o pasaporte.');
     if (!/^\d{4}$/.test(codigo)) return abrirRecuperar(cedula, 'El código debe tener 4 dígitos.');
     toast('Buscando tu evaluación…');
-    const r = await consultar({ accion: 'recuperar', cedula, codigo, dispositivo: DISPOSITIVO });
+    const r = await consultar({ accion: 'recuperar', simulador: CONFIG.SIMULADOR, cedula, codigo, dispositivo: DISPOSITIVO });
     if (!r) return abrirRecuperar(cedula, navigator.onLine ? 'No se pudo conectar con el servidor. Intenta de nuevo en unos segundos.' : 'Necesitas conexión a internet para continuar en este dispositivo.');
     if (!r.ok) {
       const msg = {
