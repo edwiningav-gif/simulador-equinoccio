@@ -81,9 +81,11 @@ function doPost(e) {
     if (d.tipo === 'final') {
       if (!esDuenio_(d)) return texto_('rechazado: otro dispositivo');
       const sh = hoja_(ss, 'Resultados', cabeceraResultados_(d));
-      if (yaExiste_(sh, clave)) return texto_('duplicado');
-      sh.appendRow(filaResultados_(d, clave));
-      enviarCorreo_(d);
+      const repetido = yaExiste_(sh, clave);
+      if (!repetido) { sh.appendRow(filaResultados_(d, clave)); SpreadsheetApp.flush(); }
+      // si el correo falla, el resultado ya está guardado y reenviarPendientes() lo vuelve a intentar
+      intentarCorreo_(ss, d, clave);
+      if (repetido) return texto_('duplicado');
     } else {
       const sh = hoja_(ss, 'Avances', ['Clave', 'Recibido', 'Simulador', 'Estudiante', 'Cédula', 'Colegio', 'Fecha', 'Prueba', 'Respondidas', 'Total', 'Respuestas (JSON)']);
       if (yaExiste_(sh, clave)) return texto_('duplicado');
@@ -209,6 +211,52 @@ function filaResultados_(d, clave) {
 }
 
 /* ---------- Correo con PDF ---------- */
+function hojaCorreos_(ss) { return hoja_(ss, 'Correos', ['Clave', 'Enviado']); }
+
+function intentarCorreo_(ss, d, clave) {
+  try {
+    const sh = hojaCorreos_(ss);
+    if (yaExiste_(sh, clave)) return;
+    enviarCorreo_(d);
+    sh.appendRow([clave, new Date()]);
+  } catch (err) {
+    console.error('Correo pendiente ' + clave + ': ' + err);
+  }
+}
+
+/** Se ejecuta sola cada 10 minutos: envía los informes guardados que aún no tienen correo. */
+function reenviarPendientes() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = ss.getSheetByName('Resultados');
+    if (!sh || sh.getLastRow() < 2) return;
+    sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(f => {
+      try {
+        // el detalle completo es la última celda con contenido de la fila
+        const detalle = f.filter(v => v !== '').pop();
+        intentarCorreo_(ss, JSON.parse(detalle), f[0]);
+      } catch (err) { console.error(err); }
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Ejecutar UNA sola vez: marca los resultados antiguos y programa los reintentos. */
+function instalarReintentos() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const res = ss.getSheetByName('Resultados'), sh = hojaCorreos_(ss);
+  if (res && res.getLastRow() > 1) {
+    res.getRange(2, 1, res.getLastRow() - 1, 1).getValues().forEach(r => {
+      if (!yaExiste_(sh, r[0])) sh.appendRow([r[0], 'anterior']);
+    });
+  }
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'reenviarPendientes').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('reenviarPendientes').timeBased().everyMinutes(10).create();
+}
+
 function enviarCorreo_(d) {
   const e = d.estudiante;
   const html = informeHtml_(d);

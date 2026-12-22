@@ -453,6 +453,8 @@ const CONFIG = {
     $('informe').innerHTML = htmlInforme(S.resultados);
     pintarEnvio();
     mostrar('pant-resultados');
+    // informes sin confirmación (incluidos los anteriores a este cambio): se vuelven a enviar
+    if (!S.envioConfirmado && !S.envioRechazado) encolar(payloadFinal());
   }
 
   function htmlInforme(R) {
@@ -561,8 +563,17 @@ const CONFIG = {
     enviando = true;
     try {
       while (c.length) {
-        await fetch(CONFIG.URL_APPS_SCRIPT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(c[0].payload) });
-        c = cola().filter(x => x.clave !== c[0].clave); escribir(LS_COLA, c);
+        const actual = c[0];
+        const r = await fetch(CONFIG.URL_APPS_SCRIPT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(actual.payload) });
+        const resp = (await r.text()).trim();
+        const guardado = resp === 'ok' || resp === 'duplicado';
+        // cualquier otra respuesta (servidor ocupado o con error): se queda en cola y se reintenta
+        if (!guardado && !resp.startsWith('rechazado')) break;
+        if (S && actual.clave.startsWith(S.sesionId + '|final')) {
+          if (guardado) S.envioConfirmado = true; else S.envioRechazado = true;
+          escribir(LS_ESTADO, S);
+        }
+        c = cola().filter(x => x.clave !== actual.clave); escribir(LS_COLA, c);
       }
     } catch (e) { /* sin red: se reintenta más tarde */ }
     finally { enviando = false; pintarEnvio(); }
@@ -571,8 +582,9 @@ const CONFIG = {
     const el = $('estado-envio'); if (!el || !S || S.fase !== 'finalizada') return;
     const pendiente = cola().some(x => x.clave.startsWith(S.sesionId + '|final'));
     if (!urlOk()) { el.className = 'estado-envio nc'; el.textContent = 'El envío automático por correo aún no está configurado. Descarga el PDF y entrégalo a tu docente.'; }
-    else if (!pendiente && S.finalEncolado) { el.className = 'estado-envio ok'; el.textContent = '✓ Resultados enviados a la institución.'; }
-    else { el.className = 'estado-envio pend'; el.textContent = navigator.onLine ? 'Enviando resultados a la institución…' : 'Sin conexión: los resultados se enviarán solos al recuperar internet. Si cierras la página, vuelve a abrirla en este equipo.'; }
+    else if (S.envioRechazado) { el.className = 'estado-envio nc'; el.textContent = 'No se pudo enviar el resultado. Descarga el PDF y entrégalo a tu docente.'; }
+    else if (!pendiente && S.envioConfirmado) { el.className = 'estado-envio ok'; el.textContent = '✓ Resultados enviados a la institución.'; }
+    else { el.className = 'estado-envio pend'; el.textContent = navigator.onLine ? 'Enviando resultados a la institución… No cierres la página hasta ver el ✓; descarga también tu PDF.' : 'Sin conexión: los resultados se enviarán solos al recuperar internet. Si cierras la página, vuelve a abrirla en este equipo.'; }
   }
 
   /* ---------------------- Copia en línea y otro dispositivo ---------------------- */
